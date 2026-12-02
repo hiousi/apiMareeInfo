@@ -99,3 +99,5 @@ jobs:
         uses: hacs/action@main
         with:
           category: integration
+          # Pending upstream license clarification
+          ignore: license
