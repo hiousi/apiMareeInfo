@@ -21,18 +21,24 @@ from .const import DOMAIN, __VERSION__
 _LOGGER = logging.getLogger(__name__)
 
 
-def _as_float(value: str | float | None) -> float | None:
-    """Convert an API value to float, preserving missing values."""
-    if value is None or value == "":
-        return None
-    return float(value)
+def _as_float(value: object) -> float | None:
+    """Convert an API value to float, ignoring missing or invalid values."""
+    if isinstance(value, (str, int, float)) and value != "":
+        try:
+            return float(value)
+        except ValueError:
+            return None
+    return None
 
 
-def _as_int(value: str | int | None) -> int | None:
-    """Convert an API value to int, preserving missing values."""
-    if value is None or value == "":
-        return None
-    return int(value)
+def _as_int(value: object) -> int | None:
+    """Convert an API value to int, ignoring missing or invalid values."""
+    if isinstance(value, (str, int, float)) and value != "":
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
+    return None
 
 
 CONDITION_MAP = {
@@ -230,7 +236,9 @@ class MareeWeather(
                 native_wind_speed=_as_float(data.get("forcevnds")),
                 wind_bearing=data.get("dirvdegres"),
                 native_precipitation=_as_float(data.get("precipitation")),
-                native_pressure=_as_float(data.get("pressure")),
+                native_pressure=_as_float(
+                    data.get("pressure") or data.get("pression")
+                ),
                 condition=self._map_condition(data.get("nebu"), dt),
                 cloud_coverage=_as_int(data.get("nuagecouverture")),
             )

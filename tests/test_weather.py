@@ -295,6 +295,42 @@ async def test_async_forecast_hourly(weather, mock_coordinator):
 
 
 @pytest.mark.asyncio
+async def test_async_forecast_hourly_handles_missing_and_invalid_values(
+    weather, mock_coordinator
+):
+    tomorrow = datetime.now() + timedelta(days=1)
+    missing = tomorrow.replace(hour=10, minute=0, second=0, microsecond=0)
+    invalid = tomorrow.replace(hour=11, minute=0, second=0, microsecond=0)
+    mock_coordinator.data.get_forecast_data.return_value = {
+        missing: {"nebu": "c0000"},
+        invalid: {
+            "t": "invalid",
+            "forcevnds": "--",
+            "precipitation": "N/A",
+            "pressure": "",
+            "pression": "1013",
+            "nebu": "p0010",
+            "nuagecouverture": "bad",
+        },
+    }
+    with patch.object(weather, "hass") as mock_hass:
+        mock_hass.states.get.return_value = MagicMock(state="above_horizon")
+        forecasts = await weather.async_forecast_hourly()
+
+    assert forecasts[0]["native_temperature"] is None
+    assert forecasts[0]["native_wind_speed"] is None
+    assert forecasts[0]["native_precipitation"] is None
+    assert forecasts[0]["native_pressure"] is None
+    assert forecasts[0]["cloud_coverage"] is None
+
+    assert forecasts[1]["native_temperature"] is None
+    assert forecasts[1]["native_wind_speed"] is None
+    assert forecasts[1]["native_precipitation"] is None
+    assert forecasts[1]["native_pressure"] == 1013
+    assert forecasts[1]["cloud_coverage"] is None
+
+
+@pytest.mark.asyncio
 async def test_async_forecast_hourly_skips_past(weather, mock_coordinator):
     now = datetime.now()
     past = now.replace(hour=now.hour - 2)
