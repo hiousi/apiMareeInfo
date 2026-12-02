@@ -4,9 +4,9 @@ import datetime
 
 from homeassistant.const import Platform
 
-ISSUE_URL = "https://github.com/saniho/apiMareeInfo/issues"
+ISSUE_URL = "https://github.com/hiousi/apiMareeInfo/issues"
 
-DOMAIN = "apiMareeInfo"
+DOMAIN = "apimareeinfo"
 PLATFORMS = [Platform.SENSOR, Platform.WEATHER]
 
 CONF_SCAN_INTERVAL_HTTP = datetime.timedelta(seconds=60 * 5)
