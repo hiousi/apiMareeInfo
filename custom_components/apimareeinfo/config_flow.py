@@ -1,9 +1,16 @@
 """Config flow for apiMareeInfo."""
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import voluptuous as vol
+if TYPE_CHECKING:
+    # Home Assistant 2026.11+ types config flow schemas with Probatio.
+    import probatio as vol
+else:
+    # Home Assistant aliases voluptuous to probatio at runtime; this keeps
+    # older Home Assistant versions working.
+    import voluptuous as vol
+
 from homeassistant import config_entries
 from homeassistant.const import (
     CONF_LATITUDE,
