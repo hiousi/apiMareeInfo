@@ -12,4 +12,4 @@ test:
 check: lint typecheck test
 
 install:
-	pip install -r requirements-test.txt
+	pip install -r requirements-test.lock
