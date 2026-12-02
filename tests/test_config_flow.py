@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
 
 from custom_components.apimareeinfo.config_flow import (
@@ -17,6 +18,7 @@ from custom_components.apimareeinfo.const import (
     CONF_MAXHOURS,
     CONF_PROVIDER,
     DEFAULT_PROVIDER,
+    DOMAIN,
 )
 
 
@@ -28,6 +30,8 @@ def mock_hass():
     """Return a minimal mock hass object."""
     hass = MagicMock()
     hass.data = {}
+    hass.config_entries.async_entry_for_domain_unique_id.return_value = None
+    hass.config_entries.flow.async_progress_by_handler.return_value = []
     return hass
 
 
@@ -36,6 +40,7 @@ def flow(mock_hass):
     """Return a fresh config flow with mock hass and mutable context."""
     f = ApiMareeInfoConfigFlow()
     f.hass = mock_hass
+    f.handler = DOMAIN
     f.context = {}
     return f
 
@@ -306,22 +311,24 @@ class TestStepSelectPort:
 
         expected_unique_id = f"{DEFAULT_PROVIDER}-48.6493--2.0257"
         assert flow_with_ports.unique_id == expected_unique_id
+        flow_with_ports.hass.config_entries.async_entry_for_domain_unique_id.assert_called_with(
+            DOMAIN, expected_unique_id
+        )
 
     @pytest.mark.asyncio
     async def test_aborts_if_unique_id_already_configured(self, flow_with_ports):
         """Flow aborts when the unique ID matches an existing entry."""
         from homeassistant.data_entry_flow import AbortFlow
 
-        # Make _abort_if_unique_id_configured raise an abort (simulating duplicate)
-        flow_with_ports._abort_if_unique_id_configured = MagicMock(
-            side_effect=AbortFlow("already_configured")
+        flow_with_ports.hass.config_entries.async_entry_for_domain_unique_id.return_value = (
+            MagicMock(source=SOURCE_USER)
         )
 
         user_input = {
             CONF_PORT_SELECT: SAMPLE_PORT_KEY,
             CONF_MAXHOURS: 6,
         }
-        with pytest.raises(AbortFlow):
+        with pytest.raises(AbortFlow, match="already_configured"):
             await flow_with_ports.async_step_select_port(user_input)
 
     @pytest.mark.asyncio
@@ -375,13 +382,15 @@ class TestOptionsFlowHandler:
     """Tests for the OptionsFlowHandler."""
 
     @pytest.fixture
-    def handler(self):
-        """Return an OptionsFlowHandler with mock config_entry."""
+    def handler(self, mock_hass):
+        """Return an OptionsFlowHandler linked to a mock config entry."""
         h = OptionsFlowHandler()
         entry = MagicMock()
         entry.options = {CONF_MAXHOURS: 6}
         entry.data = {CONF_MAXHOURS: 6}
-        h.config_entry = entry
+        mock_hass.config_entries.async_get_known_entry.return_value = entry
+        h.hass = mock_hass
+        h.handler = "test_entry"
         return h
 
     @pytest.mark.asyncio
