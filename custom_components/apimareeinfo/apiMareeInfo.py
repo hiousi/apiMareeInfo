@@ -69,7 +69,7 @@ class ApiMareeInfo:
         self._lat = lat
         self._lng = lng
 
-    def setid(self, id: str) -> None:
+    def setid(self, id: str | None) -> None:
         self._id = id
 
     def setmaxhours(self, maxhours: int) -> None:
