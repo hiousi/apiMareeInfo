@@ -80,7 +80,7 @@ Consultez l'historique git pour les détails des versions précédentes.
 
 ## Installation
 
-1. Copiez le dossier `custom_components/apiMareeInfo` dans votre dossier `config/custom_components/`.
+1. Copiez le dossier `custom_components/apimareeinfo` dans votre dossier `config/custom_components/`.
 2. Redémarrez Home Assistant.
 
 ## Configuration
